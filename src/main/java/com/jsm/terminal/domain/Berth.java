@@ -17,10 +17,6 @@ public final class Berth {
     private final String occupantShipId; // null when free
 
     private Berth(String id, double maxLength, double depth, String occupantShipId) {
-        // TODO: validate id not blank, maxLength > 0 depth > 0 (INVALID_ARGUMENT)
-        if (id == null || id.isBlank()) throw new IllegalArgumentException();
-        if (maxLength < 0) throw new IllegalArgumentException();
-        if (depth < 0) throw new IllegalArgumentException();
         require(!isBlank(id));
         require(maxLength > 0);
         require(depth > 0);
