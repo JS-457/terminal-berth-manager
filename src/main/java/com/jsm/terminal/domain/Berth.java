@@ -18,9 +18,10 @@ public final class Berth {
 
     private Berth(String id, double maxLength, double depth, String occupantShipId) {
         // TODO: validate id not blank, maxLength > 0, depth > 0 (INVALID_ARGUMENT)
-        if (id == null || id.isBlank()) throw new IllegalArgumentException();
-        if (maxLength < 0) throw new IllegalArgumentException();
-        if (depth < 0) throw new IllegalArgumentException();
+        if (id == null || id.isBlank()) throw new TerminalException(Reason.INVALID_ARGUMENT);
+        if (maxLength <= 0) throw new TerminalException(Reason.INVALID_ARGUMENT);
+        if (depth <= 0) throw new TerminalException(Reason.INVALID_ARGUMENT);
+        if (occupantShipId != null && occupantShipId.isBlank()) throw new TerminalException(Reason.INVALID_ARGUMENT);
         this.id = id;
         this.maxLength = maxLength;
         this.depth = depth;
@@ -54,11 +55,14 @@ public final class Berth {
 
     /** Returns this berth with the ship as occupant. Refuses with BERTH_OCCUPIED if not free. */
     public Berth occupiedBy(String shipId) {
-        throw new UnsupportedOperationException("TODO");
+        if (!isFree()) throw new TerminalException(Reason.BERTH_OCCUPIED);
+        if (shipId == null || shipId.isBlank()) throw new TerminalException(Reason.INVALID_ARGUMENT);
+        return new Berth(id, maxLength, depth, shipId);
     }
 
     /** Returns this berth with no occupant. Refuses with BERTH_NOT_OCCUPIED if already free. */
     public Berth vacated() {
-        throw new UnsupportedOperationException("TODO");
+        if (isFree()) throw new TerminalException(Reason.BERTH_NOT_OCCUPIED);
+        return new Berth(id, maxLength, depth, null);
     }
 }
