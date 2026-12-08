@@ -5,9 +5,12 @@ import org.junit.jupiter.api.Test;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.HashMap;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class TableTideModelTest {
@@ -37,6 +40,18 @@ class TableTideModelTest {
     }
 
     @Test
+    void interpolatesSubsecondSamplesWithNegativeHeights() {
+        TableTideModel model = TableTideModel.of(Map.of(T0, -2.0, T0.plusMillis(400), 0.0));
+        assertEquals(-1.0, model.heightMetresAt(T0.plusMillis(200)), DELTA);
+    }
+
+    @Test
+    void rejectsNullOrEmptyTable() {
+        assertThrows(IllegalArgumentException.class, () -> TableTideModel.of(null));
+        assertThrows(IllegalArgumentException.class, () -> TableTideModel.of(Map.of()));
+    }
+
+    @Test
     void refusesTimeOutsideTheTable() {
         TableTideModel model = TableTideModel.of(table());
         assertThrows(IllegalArgumentException.class, () -> model.heightMetresAt(T0.minusSeconds(1)));
@@ -48,5 +63,21 @@ class TableTideModelTest {
         TableTideModel model = TableTideModel.of(source);
         source.put(T0, 99.0);
         assertEquals(1.0, model.heightMetresAt(T0), DELTA);
+    }
+
+    @Test
+    void iteratorReturnsReadOnlySamplesInChronologicalOrder() {
+        Map<Instant, Double> source = new LinkedHashMap<>();
+        source.put(T1, 3.0);
+        source.put(T0, 1.0);
+        TableTideModel model = TableTideModel.of(source);
+        Iterator<Map.Entry<Instant, Double>> samples = model.iterator();
+
+        Map.Entry<Instant, Double> first = samples.next();
+        assertEquals(Map.entry(T0, 1.0), first);
+        assertThrows(UnsupportedOperationException.class, () -> first.setValue(99.0));
+        assertThrows(UnsupportedOperationException.class, samples::remove);
+        assertEquals(Map.entry(T1, 3.0), samples.next());
+        assertFalse(samples.hasNext());
     }
 }
