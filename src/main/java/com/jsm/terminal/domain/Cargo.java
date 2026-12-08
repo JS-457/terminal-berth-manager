@@ -25,6 +25,19 @@ public final class Cargo {
         // TODO: validate id and shipId not blank, weightKg > 0, location and inspection not null,
         //       flagReason present if and only if inspection == FLAGGED,
         //       and RELEASED only with CLEAR or ACCEPTED (INVALID_ARGUMENT)
+        require(!isBlank(b.id));
+        require(!isBlank(b.shipId));
+        require(b.weightKg > 0);
+        require(b.location != null && b.inspection != null);
+        if (b.inspection == InspectionStatus.FLAGGED) {
+            require(!isBlank(b.flagReason));
+        } else {
+            require(b.flagReason == null);
+        }
+        if (b.location == CargoLocation.RELEASED) {
+            require(b.inspection == InspectionStatus.CLEAR || b.inspection == InspectionStatus.ACCEPTED);
+        }
+
         this.id = b.id;
         this.shipId = b.shipId;
         this.weightKg = b.weightKg;
@@ -68,7 +81,8 @@ public final class Cargo {
 
     /** ON_SHIP -> IN_YARD. Refuses with CARGO_NOT_ON_SHIP otherwise. */
     public Cargo unload() {
-        throw new UnsupportedOperationException("TODO");
+        require(location == CargoLocation.ON_SHIP, Reason.CARGO_NOT_ON_SHIP);
+        return copy().location(CargoLocation.IN_YARD).build();
     }
 
     /**
@@ -76,12 +90,21 @@ public final class Cargo {
      * ALREADY_FLAGGED, or ALREADY_INSPECTED (accepted or rejected).
      */
     public Cargo flag(String reason) {
-        throw new UnsupportedOperationException("TODO");
+        require(!isBlank(reason), Reason.BLANK_REASON);
+        require(location != CargoLocation.RELEASED, Reason.ALREADY_RELEASED);
+        require(inspection != InspectionStatus.FLAGGED, Reason.ALREADY_FLAGGED);
+        require(inspection == InspectionStatus.CLEAR, Reason.ALREADY_INSPECTED);
+        return copy().inspection(InspectionStatus.FLAGGED).flagReason(reason).build();
     }
 
     /** FLAGGED -> ACCEPTED or REJECTED. Refuses with NOT_FLAGGED otherwise. */
     public Cargo inspect(InspectionResult result) {
-        throw new UnsupportedOperationException("TODO");
+        require(result != null, Reason.INVALID_ARGUMENT);
+        require(inspection == InspectionStatus.FLAGGED, Reason.NOT_FLAGGED);
+        InspectionStatus outcome = result == InspectionResult.ACCEPT
+                ? InspectionStatus.ACCEPTED
+                : InspectionStatus.REJECTED;
+        return copy().inspection(outcome).flagReason(null).build();
     }
 
     /**
@@ -89,7 +112,31 @@ public final class Cargo {
      * if FLAGGED or REJECTED.
      */
     public Cargo release() {
-        throw new UnsupportedOperationException("TODO");
+        require(location == CargoLocation.IN_YARD, Reason.NOT_IN_YARD);
+        require(inspection != InspectionStatus.FLAGGED && inspection != InspectionStatus.REJECTED,
+                Reason.CARGO_HELD);
+        return copy().location(CargoLocation.RELEASED).build();
+    }
+
+    private static void require(boolean condition) {
+        if (!condition) {
+            throw new TerminalException(Reason.INVALID_ARGUMENT);
+        }
+    }
+
+    private static void require(boolean condition, Reason reason) {
+        if (!condition) {
+            throw new TerminalException(reason);
+        }
+    }
+
+    private static boolean isBlank(String value) {
+        return value == null || value.isBlank();
+    }
+
+    private Builder copy() {
+        return builder().id(id).shipId(shipId).weightKg(weightKg)
+                .location(location).inspection(inspection).flagReason(flagReason);
     }
 
     public static final class Builder {
