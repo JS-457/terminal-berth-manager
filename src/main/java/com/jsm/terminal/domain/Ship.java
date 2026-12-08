@@ -20,8 +20,11 @@ public final class Ship {
     private final String berthId; // null unless DOCKED
 
     private Ship(Builder b) {
-        // TODO: validate id not blank, length > 0, draft > 0, status not null,
-        //       and berthId present if and only if status == DOCKED (INVALID_ARGUMENT)
+        require(hasText(b.id));
+        require(Double.isFinite(b.length) && b.length > 0);
+        require(Double.isFinite(b.draft) && b.draft > 0);
+        require(b.status != null);
+        require(b.status == ShipStatus.DOCKED ? hasText(b.berthId) : b.berthId == null);
         this.id = b.id;
         this.length = b.length;
         this.draft = b.draft;
@@ -60,17 +63,39 @@ public final class Ship {
 
     /** EXPECTED -> ARRIVED. Refuses with NOT_EXPECTED otherwise. */
     public Ship arrive() {
-        throw new UnsupportedOperationException("TODO");
+        require(status == ShipStatus.EXPECTED, Reason.NOT_EXPECTED);
+        return withStatus(ShipStatus.ARRIVED, null);
     }
 
     /** ARRIVED -> DOCKED at the given berth. Refuses with NOT_ARRIVED otherwise. */
     public Ship dock(String berthId) {
-        throw new UnsupportedOperationException("TODO");
+        require(status == ShipStatus.ARRIVED, Reason.NOT_ARRIVED);
+        return withStatus(ShipStatus.DOCKED, berthId);
     }
 
     /** DOCKED -> DEPARTED, berth link cleared. Refuses with SHIP_NOT_DOCKED otherwise. */
     public Ship depart() {
-        throw new UnsupportedOperationException("TODO");
+        require(status == ShipStatus.DOCKED, Reason.SHIP_NOT_DOCKED);
+        return withStatus(ShipStatus.DEPARTED, null);
+    }
+
+    private Ship withStatus(ShipStatus nextStatus, String nextBerthId) {
+        return builder().id(id).length(length).draft(draft)
+                .status(nextStatus).berthId(nextBerthId).build();
+    }
+
+    private static boolean hasText(String value) {
+        return value != null && !value.isBlank();
+    }
+
+    private static void require(boolean condition) {
+        require(condition, Reason.INVALID_ARGUMENT);
+    }
+
+    private static void require(boolean condition, Reason reason) {
+        if (!condition) {
+            throw new TerminalException(reason);
+        }
     }
 
     public static final class Builder {
