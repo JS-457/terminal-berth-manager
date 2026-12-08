@@ -25,6 +25,16 @@ public final class Cargo {
         // TODO: validate id and shipId not blank, weightKg > 0, location and inspection not null,
         //       flagReason present if and only if inspection == FLAGGED,
         //       and RELEASED only with CLEAR or ACCEPTED (INVALID_ARGUMENT)
+        if (b.id == null || b.id.isBlank()) throw new TerminalException(Reason.INVALID_ARGUMENT);
+        if (b.shipId == null || b.shipId.isBlank()) throw new TerminalException(Reason.INVALID_ARGUMENT);
+        if (b.weightKg <= 0) throw new TerminalException(Reason.INVALID_ARGUMENT);
+        if (b.location == null || b.inspection == null) throw new TerminalException(Reason.INVALID_ARGUMENT);
+        boolean flagged = b.inspection == InspectionStatus.FLAGGED;
+        if (flagged && (b.flagReason == null || b.flagReason.isBlank())) throw new TerminalException(Reason.INVALID_ARGUMENT);
+        if (!flagged && b.flagReason != null) throw new TerminalException(Reason.INVALID_ARGUMENT);
+        if (b.location == CargoLocation.RELEASED
+                && b.inspection != InspectionStatus.CLEAR
+                && b.inspection != InspectionStatus.ACCEPTED) throw new TerminalException(Reason.INVALID_ARGUMENT);
         this.id = b.id;
         this.shipId = b.shipId;
         this.weightKg = b.weightKg;
@@ -68,7 +78,8 @@ public final class Cargo {
 
     /** ON_SHIP -> IN_YARD. Refuses with CARGO_NOT_ON_SHIP otherwise. */
     public Cargo unload() {
-        throw new UnsupportedOperationException("TODO");
+        if (location != CargoLocation.ON_SHIP) throw new TerminalException(Reason.CARGO_NOT_ON_SHIP);
+        return copy().location(CargoLocation.IN_YARD).build();
     }
 
     /**
@@ -76,12 +87,19 @@ public final class Cargo {
      * ALREADY_FLAGGED, or ALREADY_INSPECTED (accepted or rejected).
      */
     public Cargo flag(String reason) {
-        throw new UnsupportedOperationException("TODO");
+        if (reason == null || reason.isBlank()) throw new TerminalException(Reason.BLANK_REASON);
+        if (location == CargoLocation.RELEASED) throw new TerminalException(Reason.ALREADY_RELEASED);
+        if (inspection == InspectionStatus.FLAGGED) throw new TerminalException(Reason.ALREADY_FLAGGED);
+        if (inspection != InspectionStatus.CLEAR) throw new TerminalException(Reason.ALREADY_INSPECTED);
+        return copy().inspection(InspectionStatus.FLAGGED).flagReason(reason).build();
     }
 
     /** FLAGGED -> ACCEPTED or REJECTED. Refuses with NOT_FLAGGED otherwise. */
     public Cargo inspect(InspectionResult result) {
-        throw new UnsupportedOperationException("TODO");
+        if (result == null) throw new TerminalException(Reason.INVALID_ARGUMENT);
+        if (inspection != InspectionStatus.FLAGGED) throw new TerminalException(Reason.NOT_FLAGGED);
+        InspectionStatus outcome = result == InspectionResult.ACCEPT ? InspectionStatus.ACCEPTED : InspectionStatus.REJECTED;
+        return copy().inspection(outcome).flagReason(null).build();
     }
 
     /**
@@ -89,7 +107,16 @@ public final class Cargo {
      * if FLAGGED or REJECTED.
      */
     public Cargo release() {
-        throw new UnsupportedOperationException("TODO");
+        if (location != CargoLocation.IN_YARD) throw new TerminalException(Reason.NOT_IN_YARD);
+        if (inspection == InspectionStatus.FLAGGED || inspection == InspectionStatus.REJECTED) {
+            throw new TerminalException(Reason.CARGO_HELD);
+        }
+        return copy().location(CargoLocation.RELEASED).build();
+    }
+
+    private Builder copy() {
+        return builder().id(id).shipId(shipId).weightKg(weightKg)
+                .location(location).inspection(inspection).flagReason(flagReason);
     }
 
     public static final class Builder {
