@@ -29,7 +29,8 @@ public final class TerminalService {
     private final Map<String, Cargo> cargo = new HashMap<>();
 
     public TerminalService(TideModel tide, double clearanceMetres) {
-        // TODO: reject null tide and negative clearance
+        if (tide == null) throw new IllegalArgumentException("Tide must exist");
+        if (clearanceMetres < 0) throw new IllegalArgumentException("clearance meters must be non-negative");
         this.tide = tide;
         this.clearanceMetres = clearanceMetres;
     }
@@ -44,14 +45,14 @@ public final class TerminalService {
     }
 
     public void registerBerth(Berth berth) {
-        Objects.requireNonNull(berth, "ship");
+        Objects.requireNonNull(berth, "berth");
         require(!berths.containsKey(berth.id()), Reason.DUPLICATE_ID);
         require(berth.isFree(), Reason.BERTH_OCCUPIED);
         berths.put(berth.id(), berth);
     }
 
     public void registerCargo(Cargo item) {
-        Objects.requireNonNull(item, "ship");
+        Objects.requireNonNull(item, "cargo");
         require(!cargo.containsKey(item.id()), Reason.DUPLICATE_ID);
         ship(item.shipId());    // Otherwise UNKNOWN_ID, if no such ship exists
         cargo.put(item.id(), item);
@@ -83,7 +84,9 @@ public final class TerminalService {
         return found;
     }
 
-    /** Cargo currently ON_SHIP for this ship. Unmodifiable copy (invariant 10). */
+    /**
+     * Cargo currently ON_SHIP for this ship. Unmodifiable copy (invariant 10).
+     */
     public List<Cargo> cargoOnBoard(String shipId) {
         ship(shipId);
         return cargo.values().stream()
@@ -94,7 +97,9 @@ public final class TerminalService {
 
     // ---- verbs
 
-    /** EXPECTED -> ARRIVED. */
+    /**
+     * EXPECTED -> ARRIVED.
+     */
     public void arrive(String shipId) {
         ships.put(shipId, ship(shipId).arrive());
     }
@@ -105,24 +110,43 @@ public final class TerminalService {
      * Only then updates ship and berth together.
      */
     public void dock(String shipId, String berthId, Instant time) {
-        throw new UnsupportedOperationException("TODO");
+        Objects.requireNonNull(time, "time");
+        Ship ship = ship(shipId);
+        Berth berth = berth(berthId);
+        double water = berth.depth() + tide.heightMetresAt(time);
+
+        require(ship.status() == ShipStatus.ARRIVED, Reason.NOT_ARRIVED);           // ship has arrived
+        require(berth.isFree(), Reason.BERTH_OCCUPIED);                                      // berth free
+        require(ship.length() <= berth.maxLength(), Reason.TOO_LONG);               // ship fits into berth
+        require(water >= ship.draft() + clearanceMetres, Reason.NOT_ENOUGH_WATER);  // high enough water
+
+        ships.put(shipId, ship.dock(berthId));
+        berths.put(berthId, berth.occupiedBy(shipId));
     }
 
-    /** Needs the ship DOCKED and the cargo ON_SHIP and belonging to that ship. */
+    /**
+     * Needs the ship DOCKED and the cargo ON_SHIP and belonging to that ship.
+     */
     public void unload(String shipId, String cargoId) {
-        throw new UnsupportedOperationException("TODO");
+        Ship ship = ship(shipId);
+        Cargo currentCargo = cargo(cargoId);
+
+        require(ship.status() == ShipStatus.DOCKED, Reason.SHIP_NOT_DOCKED);
+        require(currentCargo.shipId().equals(shipId), Reason.CARGO_NOT_ON_SHIP);
+
+        cargo.put(cargoId, currentCargo.unload());
     }
 
     public void flag(String cargoId, String reason) {
-        throw new UnsupportedOperationException("TODO");
+        cargo.put(cargoId, cargo(cargoId).flag(reason));
     }
 
     public void inspect(String cargoId, InspectionResult result) {
-        throw new UnsupportedOperationException("TODO");
+        cargo.put(cargoId, cargo(cargoId).inspect(result));
     }
 
     public void release(String cargoId) {
-        throw new UnsupportedOperationException("TODO");
+        cargo.put(cargoId, cargo(cargoId).release());
     }
 
     /**
@@ -130,6 +154,17 @@ public final class TerminalService {
      * Frees the berth and marks the ship DEPARTED together.
      */
     public void depart(String shipId, Instant time) {
-        throw new UnsupportedOperationException("TODO");
+        Objects.requireNonNull(time, "time");
+        Ship ship = ship(shipId);
+        Ship departed = ship.depart();                       // SHIP_NOT_DOCKED
+        Berth berth = berth(ship.berthId().orElseThrow());   // old ship still has the berth
+
+        require(cargoOnBoard(shipId).isEmpty(), Reason.CARGO_ON_BOARD);
+        double water = berth.depth() + tide.heightMetresAt(time);
+        require(water >= ship.draft() + clearanceMetres, Reason.NOT_ENOUGH_WATER);
+
+        Berth vacated = berth.vacated();
+        ships.put(shipId, departed);
+        berths.put(berth.id(), vacated);
     }
 }
