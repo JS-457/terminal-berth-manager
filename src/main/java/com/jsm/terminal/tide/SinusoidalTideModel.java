@@ -2,6 +2,7 @@ package com.jsm.terminal.tide;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.lang.Math;
 
 /**
  * Smooth wave: height = mean + amplitude * cos(2 * pi * (t - referenceHighTide) / period).
@@ -20,6 +21,9 @@ public final class SinusoidalTideModel implements TideModel {
 
     public SinusoidalTideModel(double meanMetres, double amplitudeMetres, Instant referenceHighTide) {
         // TODO: reject null referenceHighTide and non-positive amplitude
+        if (referenceHighTide == null) throw new NullPointerException("No time for high tide detected.");
+        if (amplitudeMetres <= 0) throw new IllegalArgumentException("Amplitude must only be positive.");
+
         this.meanMetres = meanMetres;
         this.amplitudeMetres = amplitudeMetres;
         this.referenceHighTide = referenceHighTide;
@@ -27,6 +31,11 @@ public final class SinusoidalTideModel implements TideModel {
 
     @Override
     public double heightMetresAt(Instant time) {
-        throw new UnsupportedOperationException("TODO");
+        // Conversion of units to doubles.
+        double t = Math.toIntExact(time.getEpochSecond());
+        double RHT = Math.toIntExact(referenceHighTide.getEpochSecond());
+        double period = Math.toIntExact(PERIOD.toSeconds());
+
+        return meanMetres + amplitudeMetres * Math.cos(2 * Math.PI * (t - RHT) / period);
     }
 }
