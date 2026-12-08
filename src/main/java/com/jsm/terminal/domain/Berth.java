@@ -17,11 +17,10 @@ public final class Berth {
     private final String occupantShipId; // null when free
 
     private Berth(String id, double maxLength, double depth, String occupantShipId) {
-        // TODO: validate id not blank, maxLength > 0, depth > 0 (INVALID_ARGUMENT)
-        if (id == null || id.isBlank()) throw new TerminalException(Reason.INVALID_ARGUMENT);
-        if (maxLength <= 0) throw new TerminalException(Reason.INVALID_ARGUMENT);
-        if (depth <= 0) throw new TerminalException(Reason.INVALID_ARGUMENT);
-        if (occupantShipId != null && occupantShipId.isBlank()) throw new TerminalException(Reason.INVALID_ARGUMENT);
+        requireText(id);
+        require(maxLength > 0);
+        require(depth > 0);
+        require(occupantShipId == null || !occupantShipId.isBlank());
         this.id = id;
         this.maxLength = maxLength;
         this.depth = depth;
@@ -55,14 +54,38 @@ public final class Berth {
 
     /** Returns this berth with the ship as occupant. Refuses with BERTH_OCCUPIED if not free. */
     public Berth occupiedBy(String shipId) {
-        if (!isFree()) throw new TerminalException(Reason.BERTH_OCCUPIED);
-        if (shipId == null || shipId.isBlank()) throw new TerminalException(Reason.INVALID_ARGUMENT);
+        require(isFree(), Reason.BERTH_OCCUPIED);
+        requireText(shipId, Reason.INVALID_ARGUMENT);
         return new Berth(id, maxLength, depth, shipId);
     }
 
     /** Returns this berth with no occupant. Refuses with BERTH_NOT_OCCUPIED if already free. */
     public Berth vacated() {
-        if (isFree()) throw new TerminalException(Reason.BERTH_NOT_OCCUPIED);
+        require(!isFree(), Reason.BERTH_NOT_OCCUPIED);
         return new Berth(id, maxLength, depth, null);
+    }
+
+    // ---- refusal helpers (same idea as require(...) in TerminalService)
+
+    /** Constructor check: refuses with INVALID_ARGUMENT unless the condition holds. */
+    private static void require(boolean condition) {
+        require(condition, Reason.INVALID_ARGUMENT);
+    }
+
+    /** Transition check: refuses with the given reason unless the condition holds. */
+    private static void require(boolean condition, Reason reason) {
+        if (!condition) {
+            throw new TerminalException(reason);
+        }
+    }
+
+    /** Constructor check: refuses with INVALID_ARGUMENT unless the text is present and not blank. */
+    private static void requireText(String text) {
+        requireText(text, Reason.INVALID_ARGUMENT);
+    }
+
+    /** Transition check: refuses with the given reason unless the text is present and not blank. */
+    private static void requireText(String text, Reason reason) {
+        require(text != null && !text.isBlank(), reason);
     }
 }
