@@ -1,4 +1,4 @@
-# terminal-berth-manager
+# Terminal Berth Manager
 
 A Java simulation of a port terminal: tide-aware docking, cargo unloading and inspection.
 
