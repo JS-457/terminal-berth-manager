@@ -4,6 +4,8 @@ A Java simulation of a port terminal: tide-aware docking, cargo unloading and in
 
 A terminal coordinator uses it to answer two questions: **can this ship safely dock, and which of its cargo can leave the yard?**
 
+Final Project Video:
+[Final Project Video]([https://google.com](https://youtu.be/G3XukPfqmX0))
 ---
 
 ## Contents
