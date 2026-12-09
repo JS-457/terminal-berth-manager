@@ -318,7 +318,7 @@ mvn test
 - [x] Proposal: problem, verbs, rules, variation, evidence plan
 - [x] Maven project and package layout
 - [x] Skeleton classes with failing tests
-- [ ] `Ship`, `Berth`, `Cargo` implemented, unit tests green
-- [ ] `TerminalService` implemented, service and integration tests green
-- [ ] `TableTideModel` and `SinusoidalTideModel` implemented
-- [ ] Javadoc generated
+- [x] `Ship`, `Berth`, `Cargo` implemented, unit tests green
+- [x] `TerminalService` implemented, service and integration tests green
+- [x] `TableTideModel` and `SinusoidalTideModel` implemented
+- [x] Javadoc generated
