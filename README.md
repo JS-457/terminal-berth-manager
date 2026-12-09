@@ -133,7 +133,7 @@ Tests pass a lambda such as `time -> 1.5` as a fake tide, so they never depend o
 
 ![Class diagram of terminal-berth-manager](main.png)
 
-How to read it:
+Relation of each class:
 
 - **Enums.** `ShipStatus`, `CargoLocation`, `InspectionStatus`, `InspectionResult` and `Reason` are plain value types. `TerminalException` holds exactly one `Reason`.
 - **Domain classes.** `Ship`, `Berth` and `Cargo` have private constructors. They are created through `expected`, `free` and `onShip`, or, for `Ship` and `Cargo`, through a nested `Builder`. Private `require(...)` helpers do the validation and throw `TerminalException`, and private helpers such as `withStatus` and `copy` build the changed copy that each transition returns.
