@@ -131,7 +131,7 @@ Tests pass a lambda such as `time -> 1.5` as a fake tide, so they never depend o
 
 ### Class diagram
 
-![Class diagram of terminal-berth-manager](./target/generated-sources/main.png)
+![Class diagram of terminal-berth-manager](target/generated-sources/main.png)
 
 How to read it:
 
